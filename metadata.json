@@ -1,0 +1,6 @@
+{
+  "name": "ACS TONMOY JARVIS AI",
+  "description": "Futuristic bilingual (Bengali & English) AI voice assistant powered by Gemini with holographic HUD interface, speech recognition, and voice responses. Developed by ACS TONMOY.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

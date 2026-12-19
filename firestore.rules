@@ -1,0 +1,127 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidMessage(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.role in ['user', 'model'] &&
+             data.text is string &&
+             data.text.size() >= 1 &&
+             data.text.size() <= 16000 &&
+             data.languageCode in ['en', 'bn', 'auto'] &&
+             data.createdAt is timestamp;
+    }
+
+    function isValidSettings(data, userId) {
+      return data.userId is string &&
+             data.userId == userId &&
+             data.languageMode in ['en', 'bn', 'auto'] &&
+             data.autoSpeak is bool &&
+             data.speechRate is number &&
+             data.speechRate >= 0.6 &&
+             data.speechRate <= 1.6 &&
+             data.speechPitch is number &&
+             data.speechPitch >= 0.7 &&
+             data.speechPitch <= 1.4 &&
+             data.responseStyle in ['concise', 'balanced', 'detailed'] &&
+             (!('wakeWordEnabled' in data) || data.wakeWordEnabled is bool) &&
+             (!('wakePhrase' in data) || (data.wakePhrase is string && data.wakePhrase.size() >= 1 && data.wakePhrase.size() <= 40)) &&
+             data.createdAt is timestamp &&
+             data.updatedAt is timestamp;
+    }
+
+    match /users/{userId}/messages/{messageId} {
+      allow get: if isOwner(userId) && isValidId(messageId);
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       isValidId(messageId) &&
+                       incoming().keys().hasAll(['userId', 'role', 'text', 'languageCode', 'createdAt']) &&
+                       incoming().keys().hasOnly(['userId', 'role', 'text', 'languageCode', 'createdAt']) &&
+                       isValidMessage(incoming(), userId) &&
+                       incoming().createdAt <= request.time;
+
+      allow update: if false;
+
+      allow delete: if isOwner(userId) && isValidId(messageId);
+    }
+
+    match /users/{userId}/settings/{settingId} {
+      allow get: if isOwner(userId) && settingId == 'preferences';
+      allow list: if isOwner(userId);
+
+      allow create: if isOwner(userId) &&
+                       settingId == 'preferences' &&
+                       incoming().keys().hasAll([
+                         'userId',
+                         'languageMode',
+                         'autoSpeak',
+                         'speechRate',
+                         'speechPitch',
+                         'responseStyle',
+                         'createdAt',
+                         'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId',
+                         'languageMode',
+                         'autoSpeak',
+                         'speechRate',
+                         'speechPitch',
+                         'responseStyle',
+                         'wakeWordEnabled',
+                         'wakePhrase',
+                         'createdAt',
+                         'updatedAt'
+                       ]) &&
+                       isValidSettings(incoming(), userId) &&
+                       incoming().createdAt <= request.time &&
+                       incoming().updatedAt <= request.time;
+
+      allow update: if isOwner(userId) &&
+                       settingId == 'preferences' &&
+                       isValidSettings(incoming(), userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().updatedAt <= request.time &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'languageMode',
+                         'autoSpeak',
+                         'speechRate',
+                         'speechPitch',
+                         'responseStyle',
+                         'wakeWordEnabled',
+                         'wakePhrase',
+                         'updatedAt'
+                       ]);
+
+      allow delete: if false;
+    }
+  }
+}

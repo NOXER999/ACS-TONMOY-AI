@@ -1,0 +1,106 @@
+{
+  "entities": {
+    "ChatMessageDoc": {
+      "title": "Chat Message",
+      "description": "An immutable chat turn belonging to an authenticated JARVIS AI user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the message owner."
+        },
+        "role": {
+          "type": "string",
+          "enum": ["user", "model"],
+          "description": "Speaker role matching Gemini Chat history conventions."
+        },
+        "text": {
+          "type": "string",
+          "description": "Message text content (1 to 16000 characters)."
+        },
+        "languageCode": {
+          "type": "string",
+          "enum": ["en", "bn", "auto"],
+          "description": "Detected or selected language code for the message."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server timestamp written via FieldValue.serverTimestamp()."
+        }
+      },
+      "required": ["userId", "role", "text", "languageCode", "createdAt"]
+    },
+    "UserSettingsDoc": {
+      "title": "User Settings",
+      "description": "Cloud-synced language, TTS voice, wake word, and response style preferences per user.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the settings owner."
+        },
+        "languageMode": {
+          "type": "string",
+          "enum": ["en", "bn", "auto"],
+          "description": "Preferred assistant language mode."
+        },
+        "autoSpeak": {
+          "type": "boolean",
+          "description": "Whether assistant replies are spoken aloud automatically."
+        },
+        "speechRate": {
+          "type": "number",
+          "description": "Text-to-speech playback rate between 0.6 and 1.6."
+        },
+        "speechPitch": {
+          "type": "number",
+          "description": "Text-to-speech pitch between 0.7 and 1.4."
+        },
+        "responseStyle": {
+          "type": "string",
+          "enum": ["concise", "balanced", "detailed"],
+          "description": "Preferred Gemini response verbosity."
+        },
+        "wakeWordEnabled": {
+          "type": "boolean",
+          "description": "Whether offline on-device wake word detection is armed."
+        },
+        "wakePhrase": {
+          "type": "string",
+          "description": "Custom wake phrase such as 'Hey Jarvis' (1 to 40 characters)."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Initial creation server timestamp."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Last modification server timestamp."
+        }
+      },
+      "required": [
+        "userId",
+        "languageMode",
+        "autoSpeak",
+        "speechRate",
+        "speechPitch",
+        "responseStyle",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/messages/{messageId}": {
+      "schema": { "$ref": "#/entities/ChatMessageDoc" },
+      "description": "User-isolated conversation history messages for JARVIS AI."
+    },
+    "/users/{userId}/settings/{settingId}": {
+      "schema": { "$ref": "#/entities/UserSettingsDoc" },
+      "description": "User-isolated assistant preferences document stored at id 'preferences'."
+    }
+  }
+}
